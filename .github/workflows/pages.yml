@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # While Settings > Pages > Source is "Deploy from a branch", GitHub also publishes the raw source; publish over it.
+  workflow_run:
+    workflows: [pages build and deployment]
+    types: [completed]
 permissions:
   contents: read
   pages: write
