@@ -3,11 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # While Settings > Pages > Source is "Deploy from a branch", GitHub also publishes the raw source; publish over it.
-  workflow_run:
-    workflows: [pages build and deployment]
-    types: [completed]
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -32,5 +29,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      # While Settings > Pages > Source is "Deploy from a branch", GitHub also publishes the raw source,
+      # which is a blank page. Let that finish first so this build lands on top.
+      - name: Wait for GitHub's own branch deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            s=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA" --jq '[.workflow_runs[] | select(.path | startswith("dynamic/pages")) | .status][0] // "none"')
+            echo "$s"
+            case "$s" in completed|none) break;; esac
+            sleep 5
+          done
       - id: deploy
         uses: actions/deploy-pages@v4
